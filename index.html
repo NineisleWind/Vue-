@@ -1,13 +1,78 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Vite + Vue + TS</title>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Documentation</title>
+  <!-- GitHub Markdown 样式库 -->
+  <link rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/github-markdown-css@5/github-markdown.min.css" />
+  <!-- 代码高亮 -->
+  <link rel="stylesheet" id="hljs-theme"
+    href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/github.min.css" />
+  <style>
+    body { margin: 0; background: #ffffff; }
+    @media (prefers-color-scheme: dark) { body { background: #0d1117; } }
+    .markdown-body {
+      box-sizing: border-box;
+      min-width: 200px;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 45px 24px;
+    }
+    #nav { max-width: 900px; margin: 0 auto; padding: 12px 24px 0; }
+    #nav a { margin-right: 12px; font: 14px/1.6 -apple-system, Segoe UI, sans-serif; }
+  </style>
+</head>
+<body>
+  <nav id="nav"></nav>
+  <article class="markdown-body" id="content">加载中…</article>
+
+  <!-- 开源 Markdown 渲染库 marked.js -->
+  <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/highlight.js@11/lib/highlight.min.js"></script>
+  <script>
+    // 深色模式自动切换代码高亮主题
+    if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      document.getElementById('hljs-theme').href =
+        'https://cdn.jsdelivr.net/npm/highlight.js@11/styles/github-dark.min.css';
+      document.querySelector('.markdown-body').classList.add('markdown-dark');
+      document.body.setAttribute('data-theme', 'dark');
+    }
+
+    marked.setOptions({
+      gfm: true, breaks: false,
+      highlight: (code, lang) => {
+        try {
+          return hljs.highlight(code,
+            { language: hljs.getLanguage(lang) ? lang : 'plaintext' }).value;
+        } catch (e) { return code; }
+      }
+    });
+
+    // 尝试加载当前目录下常见的 Markdown 文件
+    const candidates = ['README.md', 'readme.md', 'index.md', 'docs.md'];
+
+    async function loadDoc(file) {
+      const res = await fetch(file, { cache: 'no-store' });
+      if (!res.ok) throw new Error('not found');
+      const md = await res.text();
+      const html = DOMPurify.sanitize(marked.parse(md));
+      document.getElementById('content').innerHTML = html;
+      hljs.highlightAll();
+    }
+
+    (async () => {
+      // 支持 ?doc=path.md 指定文件
+      const param = new URLSearchParams(location.search).get('doc');
+      const list = param ? [param, ...candidates] : candidates;
+      for (const f of list) {
+        try { await loadDoc(f); return; } catch (e) {}
+      }
+      document.getElementById('content').innerHTML =
+        '<h1>未找到 Markdown 文件</h1><p>请在当前目录放置 README.md 后重试。</p>';
+    })();
+  </script>
+</body>
 </html>
